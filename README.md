@@ -9,6 +9,10 @@ Long-term goal (see Roadmap): grow from a script bundle into an orchestrator-bas
 "AI operator" app — a cyberpunk-style Netrunner that automates the whole
 recon → scan → analyze → report loop.
 
+![Shadowgoer demo: launcher and modules](assets/shadowgoer-demo.gif)
+
+*Short demo of the launcher and modules.*
+
 ## Features
 
 - **One launcher, many tools** — interactive menu or direct CLI (`shadowgoer <cmd>`)
