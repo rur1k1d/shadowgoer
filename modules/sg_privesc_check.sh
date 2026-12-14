@@ -61,7 +61,11 @@ fi
 section "capabilities"
 if command -v getcap >/dev/null 2>&1; then
   caps="$(getcap -r / 2>/dev/null | head -40)" || true
-  [ -n "$caps" ] && printf '%s\n' "$caps" || log_info "no file capabilities found"
+  if [ -n "$caps" ]; then
+    printf '%s\n' "$caps"
+  else
+    log_info "no file capabilities found"
+  fi
 else
   log_info "getcap not installed"
 fi

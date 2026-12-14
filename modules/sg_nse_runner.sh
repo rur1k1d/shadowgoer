@@ -100,7 +100,10 @@ OUT="$RUNDIR/nse_$CATEGORY.txt"
 
 cmd=(nmap -Pn -oN "$OUT" --script "$CATEGORY")
 [ -n "$PORTS" ] && cmd+=(-p "$PORTS")
-[ -n "$EXTRA" ] && cmd+=($EXTRA)
+if [ -n "$EXTRA" ]; then
+  # shellcheck disable=SC2206  # intentional word split for user-provided nmap args
+  cmd+=($EXTRA)
+fi
 cmd+=("$TARGET")
 
 log_info "running: ${cmd[*]}"

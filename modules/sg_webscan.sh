@@ -133,7 +133,9 @@ probe_wordlist() {
         probe_path "$p.$ext"
       done
     fi
-    [ "$DELAY" -gt 0 ] 2>/dev/null && sleep "$DELAY" || true
+    if [ "$DELAY" -gt 0 ] 2>/dev/null; then
+      sleep "$DELAY"
+    fi
   done
 }
 
@@ -142,6 +144,7 @@ format_rows() {
   while IFS= read -r line; do
     printf '%s\n' "$line" | {
       IFS='|' read -r code size loc p
+      # shellcheck disable=SC2154  # color vars provided by lib/common.sh
       if [ "$code" -ge 300 ] && [ "$code" -lt 400 ] && [ -n "$loc" ]; then
         printf '%b %-6s %9s  %b%s%b  ->  %s\n' "$c_yellow" "$code" "$size" "$c_bold" "$p" "$c_reset" "$loc"
       elif [ "$code" -ge 200 ] && [ "$code" -lt 300 ]; then
@@ -154,7 +157,7 @@ format_rows() {
 }
 
 if [ -n "$LIST" ]; then
-  cat "$LIST" | probe_wordlist | format_rows
+  probe_wordlist < "$LIST" | format_rows
 else
   printf '%s\n' "$DEFAULT_WORDLIST" | probe_wordlist | format_rows
 fi

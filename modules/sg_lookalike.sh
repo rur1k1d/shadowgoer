@@ -108,12 +108,14 @@ CAND="$(mktemp)"
 LIVE="$(mktemp)"
 trap 'rm -f "$CAND" "$LIVE"' EXIT
 
-gen_missing >> "$CAND"
-gen_doubled >> "$CAND"
-gen_hyphen >> "$CAND"
-gen_homoglyph >> "$CAND"
-gen_wrong_tld >> "$CAND"
-gen_hooks >> "$CAND"
+{
+  gen_missing
+  gen_doubled
+  gen_hyphen
+  gen_homoglyph
+  gen_wrong_tld
+  gen_hooks
+} >> "$CAND"
 sort -u -f -o "$CAND" "$CAND"
 
 log_info "generated $(wc -l < "$CAND" | tr -d ' ') lookalike candidates"

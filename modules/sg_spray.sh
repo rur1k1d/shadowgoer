@@ -153,7 +153,10 @@ cmd+=(-t "$THREADS")
 [ "$DELAY_MS" -gt 0 ] && cmd+=(-W "$DELAY_MS")
 [ "$STOP_FIRST" = "yes" ] && cmd+=(-f)
 cmd+=(-o "$OUTFILE")
-[ -n "$EXTRA" ] && cmd+=($EXTRA)
+if [ -n "$EXTRA" ]; then
+  # shellcheck disable=SC2206  # intentional word split for user-provided hydra args
+  cmd+=($EXTRA)
+fi
 cmd+=("$SERVICE://$TARGET")
 
 log_info "spraying $TARGET ($SERVICE, $THREADS thread(s))"

@@ -72,14 +72,14 @@ record_block() {
 zone_transfer() {
   printf '%s\n' "[ zone-transfer (AXFR) ]"
   local ns nsres hit=0 nrec=0
-  mapfile -t ns < <(dig +short +time=4 +tries=2 ${RESOLVER_ARG} NS "$DOMAIN" 2>/dev/null | sort -u | sed 's/\.$//')
+  mapfile -t ns < <(dig +short +time=4 +tries=2 "${RESOLVER_ARG}" NS "$DOMAIN" 2>/dev/null | sort -u | sed 's/\.$//')
   if [ "${#ns[@]}" -eq 0 ]; then
     printf '%s\n' 'no NS records found - skipping'
     return 0
   fi
   printf 'authoritative NS: %s\n' "${ns[*]}"
   for nameserver in "${ns[@]}"; do
-    nsres="$(dig @${nameserver} "$DOMAIN" AXFR +time=3 +tries=1 2>/dev/null)" || true
+    nsres="$(dig @"${nameserver}" "$DOMAIN" AXFR +time=3 +tries=1 2>/dev/null)" || true
     if printf '%s\n' "$nsres" | grep -qaE 'IN[[:space:]]+(A|MX|NS|TXT|SOA|CNAME)'; then
       nrec="$(printf '%s\n' "$nsres" | grep -acE 'IN[[:space:]]+(A|MX|NS|TXT|SOA|CNAME)')"
       printf 'WARN: %s allows zone transfer (%s records)\n' "$nameserver" "$nrec"

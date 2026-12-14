@@ -2,6 +2,7 @@
 
 SHADOWGOER_DIR="${SHADOWGOER_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." 2>/dev/null && pwd)}"
 
+# shellcheck disable=SC2034  # color vars are used by sourced modules
 if [ -t 1 ]; then
   c_reset=$'\033[0m'
   c_bold=$'\033[1m'
