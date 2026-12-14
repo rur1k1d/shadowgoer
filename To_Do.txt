@@ -1,0 +1,46 @@
+SHADOWGOER — TO-DO / PLANS
+==========================
+
+NOTE TO SELF:
+  Update this file whenever an important plan, goal, or decision is made.
+  Do NOT let the roadmap live only in conversation — new sessions must be
+  able to pick up from here. Keep it current: check in, check off.
+
+Last updated : 2026-09-12 (session: banner art wired in; toolset debug pass)
+Version      : 0.3.0
+
+
+NEXT MILESTONE — v0.4: REPORT GENERATOR
+---------------------------------------
+- [ ] sg_report.sh — HTML report generator from reports/<target>/
+      (nmap.xml via xsltproc + bundled nmap.xsl; Python3 summary page:
+       target, open ports/services, NSE highlights, timestamps)
+- [ ] Launcher: report <target> command + menu entry (-> 13 tools)
+- [ ] Post-scan / post-nse hint: "shadowgoer report <target>"
+- [ ] Tests: -h smoke + build report from a fixture nmap.xml
+
+v0.5 — QUICK-RECON CHAIN
+------------------------
+- [ ] One-command pipeline: dns_recon -> portscan -> nse
+- [ ] Optional vuln category; per-stage output + aggregated HTML summary
+
+v1.0 — ORCHESTRATOR CORE
+------------------------
+- [ ] Job queue
+- [ ] Config file
+- [ ] Plugin auto-discovery (drop-in sg_*.sh modules)
+
+HOUSEKEEPING / DEBT (anytime)
+-----------------------------
+- [ ] web_probe: write output to OUT_DIR (consistency with reports/ layout)
+- [ ] ShellCheck pass over all scripts (kill SC-findings when available)
+- [ ] Banner art: integrate new art into banner() when user provides it
+
+DONE (recent)
+-------------
+[x] v0.3.0 released: webscan, sslcheck, dnstools modules + launcher entries
+[x] Banner: user's skull art + v0.2 SHADOWGOER font wired in
+[x] Fixed sg_spray.sh (hydra -U->-L; single/-u handling; multi creds)
+[x] Fixed sg_webscan.sh (custom -w wordlist now probed)
+[x] Fixed sg_dns_recon.sh (grep empty under pipefail -> silent exit)
+[x] Fixed sg_sslcheck.sh (sanitize $1 -> stdin; unbound-var crash)

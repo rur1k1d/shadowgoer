@@ -1,0 +1,158 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+SHADOWGOER_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+export SHADOWGOER_DIR
+source "$SHADOWGOER_DIR/lib/common.sh"
+
+banner() {
+  printf '%b' "$c_red"
+  cat <<'EOF'
+           *::::-===*+*@@@@@@@@@@@@@@@*%%%%@@@@@@@@@@@@@@@@*+*==+-::::.
+           *::-:-==+%#*@@@@@@@@@@@@+=**#%%%%%%%@@@@@@@@@@@@**#==+-:-::.
+           *::-:-+=****@@@@@@@@@@ :--+#%%%%%%##*+@@@@@@@@@@*+*++*-:-::.
+           *:--:-++***#@@@@@@@@@  ....:#%%%#***+=:@@@@@@@@@*+#=+#-:-:-.
+           *%----+++#*#@@@@@@@@    ... *#%%+==*=-. @@@@@@@@**#++#----=.
+           *:----++***%@@@@@@@@    ..  .+#*+-==:. .@@@@@@@@***++#----*.
+           *-----*+***@@@@@@@@@     .::-+%#*==--...:@@@@@@@#*****----*.
+           *-----*****@@@@@@@@  ...-:        =:*==:.@@@@@@@@***+#----*.
+           *-----****#@@@@@@@@   :              +: .@@@@@@@#***+*----+.
+           *-----****#@@@@@@@@                    :-@@@@@@@%***+*----+.
+           .:---=****#@@@@@@@@                      :@@@@@@%*****----:.
+          ::----=****##@@@@@@+                       @@@@@@#**+++=----:.
+        .::--=--=+*****#%@@@@%                       @@@@@##**+++--=---::
+      ..--------=++***####@@@@                       %@@%###***++--=------..
+      ..-----=--=+++***%####@@                      @@%####**++++---------:.
+      ..--------=+++*******                          ..#*****++++=--------..
+       :-=------==++++*++                            . .-***+++++-------=:
+         -------==+=++=.                                 .++++===-------
+
+EOF
+  printf '%b' "$c_magenta"
+  cat <<'EOF'
+  _____ _    _          _____   ______          _______  ____  ______ _____  
+ / ____| |  | |   /\   |  __ \ / __ \ \        / / ____|/ __ \|  ____|  __ \ 
+| (___ | |__| |  /  \  | |  | | |  | \ \  /\  / / |  __| |  | | |__  | |__) |
+ \___ \|  __  | / /\ \ | |  | | |  | |\ \/  \/ /| | |_ | |  | |  __| |  _  / 
+ ____) | |  | |/ ____ \| |__| | |__| | \  /\  / | |__| | |__| | |____| | \ \ 
+|_____/|_|  |_/_/    \_\_____/ \____/   \/  \/   \_____|\____/|______|_|  \_\
+EOF
+  printf '%b' "$c_reset"
+  printf '%b  modular reconnaissance & automation toolkit     v0.3%b\n' "$c_bold" "$c_reset"
+  printf '\n'
+}
+
+show_usage() {
+  cat <<EOF
+usage: $(basename "$0") [command] [args...]
+
+commands:
+  recon|dns    subdomain enumeration (crt.sh + brute force)
+  scan         port scan wrapper (profiles + evasion)
+  nse          NSE script runner by category
+  web          web fingerprinting (headers + title)
+  webscan      web content / directory enumeration (paths + wordlist)
+  privesc      linux privilege-escalation checklist
+  ir           incident-response evidence collector
+  osint        passive domain intelligence snapshot
+  lookalike    typosquat / lookalike domain check
+  spray        authorized credential spray (hydra wrapper, gated)
+  ssl|tls      TLS endpoint health / weakness check
+  dnstools     DNS records dump + zone-transfer check
+  help         this message
+
+run without arguments for the interactive menu.
+output lands in $OUT_DIR
+EOF
+}
+
+show_about() {
+  cat <<EOF
+SHADOWGOER
+  modular recon, recon-assist and automation toolkit.
+
+  Located : $SHADOWGOER_DIR
+  Modules : $SHADOWGOER_DIR/modules
+  Output  : $OUT_DIR
+
+  Each module is a standalone bash script, so you can run it
+  directly or through this launcher:
+    $SHADOWGOER_DIR/modules/sg_portscan.sh -t <target>
+EOF
+}
+
+run_module() {
+  local key="$1"
+  shift
+  case "$key" in
+    recon|dns)     exec bash "$SHADOWGOER_DIR/modules/sg_dns_recon.sh" "$@" ;;
+    scan|portscan) exec bash "$SHADOWGOER_DIR/modules/sg_portscan.sh"     "$@" ;;
+    nse)           exec bash "$SHADOWGOER_DIR/modules/sg_nse_runner.sh"   "$@" ;;
+    web)           exec bash "$SHADOWGOER_DIR/modules/sg_web_probe.sh"    "$@" ;;
+    webscan|paths) exec bash "$SHADOWGOER_DIR/modules/sg_webscan.sh"      "$@" ;;
+    privesc)       exec bash "$SHADOWGOER_DIR/modules/sg_privesc_check.sh" "$@" ;;
+    ir|collect)    exec bash "$SHADOWGOER_DIR/modules/sg_ir_collect.sh"   "$@" ;;
+    osint|intel)   exec bash "$SHADOWGOER_DIR/modules/sg_osint.sh"       "$@" ;;
+    lookalike|typo) exec bash "$SHADOWGOER_DIR/modules/sg_lookalike.sh"  "$@" ;;
+    spray|auth)    exec bash "$SHADOWGOER_DIR/modules/sg_spray.sh"       "$@" ;;
+    ssl|tls)       exec bash "$SHADOWGOER_DIR/modules/sg_sslcheck.sh"    "$@" ;;
+    dnstools|axfr) exec bash "$SHADOWGOER_DIR/modules/sg_dnstools.sh"    "$@" ;;
+    help|about|-h) show_usage; exit 0 ;;
+    *)             log_err "unknown command: $key"; show_usage >&2; exit 1 ;;
+  esac
+}
+
+menu() {
+  local choice
+  if ! [ -t 0 ]; then
+    show_usage
+    exit 0
+  fi
+  banner
+  while true; do
+    printf '\n%bModules%b\n' "$c_bold" "$c_reset"
+    printf '──────────────────────────────────────────\n'
+    printf '  1)  DNS / subdomain recon\n'
+    printf '  2)  Port scan              (nmap)\n'
+    printf '  3)  NSE runner             (script categories)\n'
+    printf '  4)  Web fingerprinting     (headers + title)\n'
+    printf '  5)  Web content scan       (paths + wordlist)\n'
+    printf '  6)  Linux privesc checklist\n'
+    printf '  7)  IR evidence collector\n'
+    printf '  8)  Domain intel            (passive OSINT)\n'
+    printf '  9)  Lookalike domain check  (typosquat)\n'
+    printf ' 10)  Credential spray        (hydra, gated)\n'
+    printf ' 11)  TLS / SSL check         (openssl)\n'
+    printf ' 12)  DNS tools               (records + AXFR)\n'
+    printf ' 13)  About\n'
+    printf '  0)  Exit\n'
+    printf '\n(Shadowgoer) > '
+    if ! read -r choice; then
+      printf '\n'
+      break
+    fi
+    case "$choice" in
+      1) run_module recon ;;
+      2) run_module scan ;;
+      3) run_module nse ;;
+      4) run_module web ;;
+      5) run_module webscan ;;
+      6) run_module privesc ;;
+      7) run_module ir ;;
+      8) run_module osint ;;
+      9) run_module lookalike ;;
+      10) run_module spray ;;
+      11) run_module ssl ;;
+      12) run_module dnstools ;;
+      13) show_about ;;
+      0|q|exit) log_ok 'bye'; exit 0 ;;
+      *) log_warn "unknown choice: $choice" ;;
+    esac
+  done
+}
+
+if [ $# -gt 0 ]; then
+  run_module "$@"
+else
+  menu
+fi

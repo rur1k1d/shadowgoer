@@ -1,0 +1,13 @@
+# Reports — output of individual runs (git-ignored)
+reports/*
+!reports/.gitkeep
+
+# Evidence archives
+*.tar.gz
+*.tgz
+
+# Editors & OS
+.DS_Store
+*.swp
+.idea/
+.vscode/
