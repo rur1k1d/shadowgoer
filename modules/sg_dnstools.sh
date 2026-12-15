@@ -101,7 +101,7 @@ zone_transfer() {
     record_block "$t"
   done
   [ "$AXFR" = 1 ] && zone_transfer
-  exit 0
 } | tee "$OUTFILE" | sed 's/^/  /'
 
+write_manifest "$(dirname "$OUTFILE")" "dnstools" "$DOMAIN" "ok"
 log_ok "report saved to $OUTFILE"

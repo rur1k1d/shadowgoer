@@ -85,11 +85,13 @@ done < "$TMPC"
 
 if [ -s "$TMPLIVE" ]; then
   awk '!seen[$1]++' "$TMPLIVE" | sort -u -f > "$OUTFILE"
+  write_manifest "$RUNDIR" "dns-recon" "$DOMAIN" "ok"
   log_ok "$(wc -l < "$OUTFILE" | tr -d ' ') live subdomains written to $OUTFILE"
   printf '\n%bLive subdomains%b\n' "$c_bold" "$c_reset"
   cat "$OUTFILE"
 else
   log_warn "no resolvable subdomains found"
   : > "$OUTFILE"
+  write_manifest "$RUNDIR" "dns-recon" "$DOMAIN" "empty"
   exit 0
 fi

@@ -108,4 +108,5 @@ cmd+=("$TARGET")
 
 log_info "running: ${cmd[*]}"
 "${cmd[@]}"
+write_manifest "$RUNDIR" "nse" "$TARGET" "ok"
 log_ok "output written to $OUT"

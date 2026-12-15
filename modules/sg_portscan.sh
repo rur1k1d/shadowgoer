@@ -100,4 +100,5 @@ if [ "${#open_ports[@]}" -gt 0 ]; then
 else
   log_warn "no open ports detected"
 fi
+write_manifest "$RUNDIR" "scan" "$TARGET" "ok"
 log_ok "reports written to $RUNDIR"

@@ -23,7 +23,7 @@ Options:
   -h, --help      show this help
 
 Required tools: curl  dig (dnsutils)  nmap  openssl
-Optional tools (osint/spray): whois  hydra
+Optional tools: whois  hydra  nuclei  httpx  ldapsearch  smbclient
 EOF
 }
 
@@ -39,7 +39,7 @@ while [ $# -gt 0 ]; do
 done
 
 BINS=(curl dig nmap openssl)
-OPTIONAL_BINS=(whois hydra)
+OPTIONAL_BINS=(whois hydra nuclei httpx ldapsearch smbclient)
 
 pkg_candidates() {
   case "${1}-${PKGMGR}" in
@@ -67,6 +67,22 @@ pkg_candidates() {
     hydra-dnf)  echo "hydra" ;;
     hydra-pacman) echo "hydra" ;;
     hydra-apk)  echo "hydra" ;;
+    nuclei-apt) echo "nuclei" ;;
+    nuclei-dnf) echo "nuclei" ;;
+    nuclei-pacman) echo "nuclei" ;;
+    nuclei-apk) echo "nuclei" ;;
+    httpx-apt) echo "httpx" ;;
+    httpx-dnf) echo "httpx" ;;
+    httpx-pacman) echo "httpx" ;;
+    httpx-apk) echo "httpx" ;;
+    ldapsearch-apt) echo "ldap-utils" ;;
+    ldapsearch-dnf) echo "openldap-clients" ;;
+    ldapsearch-pacman) echo "openldap" ;;
+    ldapsearch-apk) echo "openldap-clients" ;;
+    smbclient-apt) echo "smbclient" ;;
+    smbclient-dnf) echo "samba-client" ;;
+    smbclient-pacman) echo "smbclient" ;;
+    smbclient-apk) echo "samba-client" ;;
     *)          echo "$1" ;;
   esac
 }

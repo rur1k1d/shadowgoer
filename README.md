@@ -18,24 +18,32 @@ recon → scan → analyze → report loop.
 - **One launcher, many tools** — interactive menu or direct CLI (`shadowgoer <cmd>`)
 - **Standalone modules** — every tool works on its own or through the launcher
 - **Sane output layout** — all results land in `reports/`, one dir per target
-- **Ethical by default** — recon, enumeration, and defensive-assist only
+- **Quick recon chain** — `quick` runs dns/osint/scan/web/ssl/nse and builds a report
+- **Scope guard** — allowlist check before active testing
+- **Ethical by default** — recon, enumeration, and defensive-assist only; active modules are authorization-gated
 
 ### Modules
 
 | Command        | Module                 | What it does |
 |----------------|------------------------|--------------|
+| `quick`        | `sg_quick_recon.sh`    | One-command chain: dns -> osint -> scan -> web/ssl -> nse(safe) -> report |
 | `recon` `dns`  | `sg_dns_recon.sh`      | Subdomain enumeration: crt.sh certificate transparency + active brute force |
 | `scan`         | `sg_portscan.sh`       | nmap wrapper with profiles (`fast` / `common` / `full`) and evasion presets |
 | `nse`          | `sg_nse_runner.sh`     | NSE script runner by category, with script counts and intrusive-scan warning |
 | `web`          | `sg_web_probe.sh`      | Web fingerprinting: response codes, headers, redirects, page title |
-| `privesc`      | `sg_privesc_check.sh`  | Non-destructive Linux privilege-escalation checklist |
-| `ir`           | `sg_ir_collect.sh`     | Incident-response evidence collector → timestamped `tar.gz` |
-| `osint`        | `sg_osint.sh`          | Passive domain intelligence: DNS records, SPF/DMARC, crt.sh, WHOIS |
-| `lookalike`    | `sg_lookalike.sh`      | Typosquat/lookalike domain detection (homoglyphs, wrong TLDs, hooks) |
-| `spray`        | `sg_spray.sh`          | Credential-spray wrapper (throttled, authorization-gated) |
 | `webscan`      | `sg_webscan.sh`        | Web content/directory enumeration: paths + wordlist + status codes |
+| `alive`        | `sg_alive.sh`          | Live HTTP(S) probe (httpx when available, curl fallback) |
 | `ssl` `tls`    | `sg_sslcheck.sh`       | TLS health check: cert validity, cipher, legacy-protocol support |
 | `dnstools`     | `sg_dnstools.sh`       | DNS records dump + zone-transfer (AXFR) misconfiguration check |
+| `osint`        | `sg_osint.sh`          | Passive domain intelligence: DNS records, SPF/DMARC, crt.sh, WHOIS |
+| `ad` `adrecon` | `sg_ad_recon.sh`       | Read-only AD recon: DC SRV discovery, LDAP rootDSE, SMB probe (auth-gated) |
+| `lookalike`    | `sg_lookalike.sh`      | Typosquat/lookalike domain detection (homoglyphs, wrong TLDs, hooks) |
+| `nuclei`       | `sg_nuclei.sh`         | Nuclei wrapper (authorized, optional scope-file gate) |
+| `spray`        | `sg_spray.sh`          | Credential-spray wrapper (throttled, authorization-gated) |
+| `scope`        | `sg_scope.sh`          | Scope allowlist check / template for engagement targets |
+| `privesc`      | `sg_privesc_check.sh`  | Non-destructive Linux privilege-escalation checklist |
+| `ir`           | `sg_ir_collect.sh`     | Incident-response evidence collector -> timestamped `tar.gz` |
+| `report`       | `sg_report.sh`         | Build Markdown/HTML report from `reports/<target>/` artifacts |
 
 ## Install
 
@@ -59,18 +67,15 @@ Interactive menu (just pick numbers):
 Direct CLI:
 
 ```bash
-./shadowgoer scan -t 10.0.0.5 -p fast -e stealth   # -e stealth now requires -y (you are authorized)
-./shadowgoer dns -d example.com
-./shadowgoer nse -t 10.0.0.5 -c vuln
-./shadowgoer web -u target.example
-./shadowgoer privesc
-./shadowgoer ir -t engagement-name
-./shadowgoer osint -d example.com
-./shadowgoer lookalike -d example.com
+./shadowgoer quick -t example.com
+./shadowgoer scope --init ./scope.txt
+./shadowgoer scope -s ./scope.txt -c api.example.com
+./shadowgoer scan -t 10.0.0.5 -p fast -e stealth -y
+./shadowgoer ad -d corp.example.local -y
+./shadowgoer alive -l reports/example.com/subdomains.txt
+./shadowgoer nuclei -t https://target.example -s ./scope.txt -y
+./shadowgoer report -t example.com -f html
 ./shadowgoer spray -t mail.example -s smtp -U users.txt -p Password1 -y
-./shadowgoer webscan -t target.example
-./shadowgoer ssl -t target.example
-./shadowgoer dnstools -d example.com -z
 ```
 
 `spray` refuses to run without explicit authorization (`-y` or an interactive
@@ -121,10 +126,10 @@ a `-h` smoke test on the launcher and each module.
 - **v0.1** — core toolkit (done)
 - **v0.2** — red-team/pentest trio: OSINT, lookalike, credential spray (done)
 - **v0.3** — pentest depth: webscan, TLS check, DNS tools (done)
-- **v0.4** — report generator: nmap XML / NSE output → clean HTML report
-- **v0.5** — `quick-recon` chain: dns → scan → nse in one run
+- **v0.4** — quick-recon chain, report generator, scope guard, alive probe, AD recon (read-only), nuclei wrapper (done)
+- **v0.5** — JSON output mode, richer parsing, stronger scope/CIDR handling
 - **v1.0** — orchestrator core with job queue; tools become plugins
-- **v2.0** — AI operator: natural-language goal → agent plans and executes the
+- **v2.0** — AI operator: natural-language goal -> agent plans and executes the
   recon/scan/report workflow
 
 ## Legal notice
@@ -136,7 +141,8 @@ This project is a portfolio piece and a learning tool, not a weapon.
 
 - Run only against assets the bug-bounty program lists **in scope**, or
   systems you own / are contractually approved to test.
-- Authorization-gated modules: `spray` (credential spraying) and the
+- Use `scope` to keep checks inside an explicit allowlist.
+- Authorization-gated modules: `ad` (AD recon probes), `nuclei` (active template scan), `spray` (credential spraying), and the
   `stealth` port-scan preset (fragmentation + decoy sources) refuse to run
   without explicit consent (`-y` or an interactive yes). Passive, read-only
   checks (`privesc`, `ir`, `osint`, `ssl`) never modify the target.
@@ -144,7 +150,7 @@ This project is a portfolio piece and a learning tool, not a weapon.
   exfiltration of data you are not authorized to touch.
 - Outputs stay in `reports/`; never commit scan data, credentials or
   evidence archives to git.
-- This toolkit grants no permission by itself — the program's terms do.
+- This toolkit grants no permission by itself - the program's terms do.
 
 ## License
 

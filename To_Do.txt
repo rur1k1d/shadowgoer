@@ -6,23 +6,22 @@ NOTE TO SELF:
   Do NOT let the roadmap live only in conversation — new sessions must be
   able to pick up from here. Keep it current: check in, check off.
 
-Last updated : 2026-09-12 (session: banner art wired in; toolset debug pass)
-Version      : 0.3.0
+Last updated : 2026-12-14 (v0.4 quick-recon/report/scope/alive/ad-recon/nuclei)
+Version      : 0.4.0
 
 
-NEXT MILESTONE — v0.4: REPORT GENERATOR
+NEXT MILESTONE — v0.5: QUALITY / OUTPUT
 ---------------------------------------
-- [ ] sg_report.sh — HTML report generator from reports/<target>/
-      (nmap.xml via xsltproc + bundled nmap.xsl; Python3 summary page:
-       target, open ports/services, NSE highlights, timestamps)
-- [ ] Launcher: report <target> command + menu entry (-> 13 tools)
-- [ ] Post-scan / post-nse hint: "shadowgoer report <target>"
-- [ ] Tests: -h smoke + build report from a fixture nmap.xml
+- [ ] JSON output mode for key modules (scan/web/ssl/ad-recon/report)
+- [ ] Stronger scope guard (CIDR/IP ranges, URL normalization)
+- [ ] Better report parsing (nmap XML, nuclei JSONL, richer highlights)
+- [ ] Optional config file (~/.config/shadowgoer/config) and profiles
 
-v0.5 — QUICK-RECON CHAIN
-------------------------
-- [ ] One-command pipeline: dns_recon -> portscan -> nse
-- [ ] Optional vuln category; per-stage output + aggregated HTML summary
+v0.6 — DEPTH
+------------
+- [ ] webscan v2: prefer ffuf/feroxbuster when installed (curl fallback)
+- [ ] AD recon: optional NetExec/ldapdomaindump/BloodHound-python integrations (read-only)
+- [ ] "quick-recon --scope scope.txt" hard gate
 
 v1.0 — ORCHESTRATOR CORE
 ------------------------
@@ -32,8 +31,8 @@ v1.0 — ORCHESTRATOR CORE
 
 HOUSEKEEPING / DEBT (anytime)
 -----------------------------
-- [ ] web_probe: write output to OUT_DIR (consistency with reports/ layout)
-- [ ] ShellCheck pass over all scripts (kill SC-findings when available)
+- [x] web_probe: write output to OUT_DIR (consistency with reports/ layout)
+- [x] ShellCheck pass over all scripts (kill SC-findings when available)
 - [ ] Banner art: integrate new art into banner() when user provides it
 
 DONE (recent)

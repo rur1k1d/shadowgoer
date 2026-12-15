@@ -101,4 +101,5 @@ sanitize() { tr -d '\r'; }
   done
 } | tee "$OUTFILE"
 
+write_manifest "$(dirname "$OUTFILE")" "sslcheck" "$HOST" "ok"
 log_ok "report saved to $OUTFILE"

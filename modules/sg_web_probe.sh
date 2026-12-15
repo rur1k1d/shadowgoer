@@ -6,23 +6,26 @@ source "$SHADOWGOER_DIR/lib/common.sh"
 
 URL=""
 UA="Mozilla/5.0 (X11; Linux x86_64; rv:128.0) Gecko/20100101 Firefox/128.0"
+OUTFILE=""
 
 usage() {
   cat <<EOF
-Usage: $(basename "$0") [-u <url>] [-a <user-agent>]
+Usage: $(basename "$0") [-u <url>] [-a <user-agent>] [-o <outfile>]
 
 Fingerprint a web target: response codes, headers, and page title.
 
 Options:
   -u <url>  target URL (host:port is enough; http:// is assumed)
   -a <str>  custom User-Agent string
+  -o <file> output file (default: <out>/<host>/web-probe.txt)
 EOF
 }
 
-while getopts "u:a:h" opt; do
+while getopts "u:a:o:h" opt; do
   case "$opt" in
     u) URL="$OPTARG" ;;
     a) UA="$OPTARG" ;;
+    o) OUTFILE="$OPTARG" ;;
     h) usage; exit 0 ;;
     *) usage; exit 1 ;;
   esac
@@ -35,6 +38,13 @@ if [ -z "$URL" ]; then
 fi
 [ -n "$URL" ] || die "no target url given"
 [[ "$URL" =~ ^https?:// ]] || URL="http://$URL"
+
+host="$(printf '%s' "$URL" | sed -E 's#^[a-zA-Z]+://##; s#/.*##; s/:.*##')"
+is_valid_host "$host"
+ensure_out_dir
+RUNDIR="$OUT_DIR/$host"
+mkdir -p "$RUNDIR"
+[ -n "$OUTFILE" ] || OUTFILE="$RUNDIR/web-probe.txt"
 
 TMP="$(mktemp)"
 trap 'rm -f "$TMP"' EXIT
@@ -70,3 +80,13 @@ if [ -n "$t" ]; then
 else
   log_info "no <title> tag detected"
 fi
+
+{
+  printf 'url: %s\n' "$URL"
+  printf 'time: %s\n' "$(timestamp_utc)"
+  printf 'codes: %s\n' "${codes:-none}"
+  [ -n "${redirs:-}" ] && printf 'redirects:\n%s\n' "$redirs"
+  [ -n "${t:-}" ] && printf 'title: %s\n' "$t"
+} > "$OUTFILE"
+write_manifest "$RUNDIR" "web-probe" "$host" "ok"
+log_ok "saved to $OUTFILE"

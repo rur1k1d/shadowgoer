@@ -27,12 +27,45 @@ require_cmd() {
   command -v "$1" >/dev/null 2>&1 || die "required tool '$1' is not installed"
 }
 
+have_cmd() {
+  command -v "$1" >/dev/null 2>&1
+}
+
 is_valid_host() {
   [[ "$1" =~ ^[a-zA-Z0-9._-]+$ ]] || die "invalid target '$1'"
 }
 
 ensure_out_dir() {
   mkdir -p "$OUT_DIR" || die "cannot create output dir '$OUT_DIR'"
+}
+
+timestamp_utc() {
+  date -u '+%Y-%m-%dT%H:%M:%SZ'
+}
+
+target_dir() {
+  local target="$1"
+  printf '%s/%s' "$OUT_DIR" "$target"
+}
+
+write_manifest() {
+  local dir="$1" module="$2" target="$3" status="${4:-ok}"
+  local mf="$dir/manifest.log"
+  mkdir -p "$dir"
+  printf '%s\t%s\t%s\t%s\n' "$(timestamp_utc)" "$module" "$target" "$status" >> "$mf"
+}
+
+confirm_authorized() {
+  local target="$1" action="$2" flag="${3:-no}"
+  if [ "$flag" = "yes" ]; then
+    return 0
+  fi
+  if [ -t 0 ]; then
+    log_warn "$action"
+    ask_yes_no "are you AUTHORIZED to test $target?" || die "aborted - authorization required"
+    return 0
+  fi
+  die "authorization required - rerun with -y after confirming your scope"
 }
 
 ask_string() {

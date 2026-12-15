@@ -107,6 +107,7 @@ set +e
 set -e
 
 if [ -s "$OUTFILE" ]; then
+  write_manifest "$RUNDIR" "osint" "$DOMAIN" "ok"
   log_ok "snapshot written to $OUTFILE"
   cat "$OUTFILE"
 else
