@@ -3,6 +3,18 @@
 All notable changes are documented here. Format based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased]
+
+### Added
+- `sg_scope.sh`: IPv4 CIDR matching, URL/host normalization (scheme/path/port/userinfo stripped), clearer in-scope reasons.
+- Active modules (`quick`, `scan`, `web`, `webscan`, `alive`, `nse`, `nuclei`, `ad`) support an optional scope-file hard gate; out-of-scope targets now exit 2 before any active step.
+- `tests/run.sh`: scope guard checks and out-of-scope gate checks for every active module.
+
+### Changed
+- `lib/common.sh`: added `normalize_target`, `normalize_scope_entry`, IPv4/CIDR helpers, scope-target validation and shared `scope_gate`.
+- Targets are normalized consistently before validation and scope checks; `0/1/2` exit codes are documented in module help and README.
+- Scope template now documents IPv4 CIDR examples.
+
 ## [0.4.0] - 2026-12-14
 
 ### Added

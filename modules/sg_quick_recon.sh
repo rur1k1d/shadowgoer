@@ -9,27 +9,32 @@ PROFILE="common"
 EVASION="normal"
 AUTHORIZED="no"
 SKIP_WEB="no"
+SCOPE_FILE=""
 
 usage() {
   cat <<EOF
-Usage: $(basename "$0") -t <target> [-p fast|common|full] [-e normal|stealth|aggressive] [-y] [--skip-web]
+Usage: $(basename "$0") -t <target> [-s <scope-file>] [-p fast|common|full] [-e normal|stealth|aggressive] [-y] [--skip-web]
 
 One-command recon chain:
   dns/osint -> portscan -> web+ssl -> nse(safe) -> report
 
 Options:
   -t <target>  domain or host
+  -s <file>    scope file; target must be in scope before any step runs
   -p <profile> portscan profile (default: common)
   -e <evasion> portscan evasion (default: normal)
   -y           confirm authorization (required for stealth)
   --skip-web   skip web/ssl probes
   -h           show this help
+
+Exit codes: 0 ok, 1 usage/runtime error, 2 target out of scope.
 EOF
 }
 
 while [ $# -gt 0 ]; do
   case "$1" in
     -t) TARGET="${2:-}"; shift 2 ;;
+    -s) SCOPE_FILE="${2:-}"; shift 2 ;;
     -p) PROFILE="${2:-}"; shift 2 ;;
     -e) EVASION="${2:-}"; shift 2 ;;
     -y) AUTHORIZED="yes"; shift ;;
@@ -43,7 +48,11 @@ if [ -z "$TARGET" ]; then
   ask_string TARGET "target"
 fi
 [ -n "$TARGET" ] || die "no target given"
+TARGET="$(normalize_target "$TARGET")"
+[ -n "$TARGET" ] || die "could not normalize target"
 is_valid_host "$TARGET"
+
+scope_gate "$TARGET" "$SCOPE_FILE"
 
 if [ "$EVASION" = "stealth" ]; then
   confirm_authorized "$TARGET" "quick-recon includes stealth scan options" "$AUTHORIZED"

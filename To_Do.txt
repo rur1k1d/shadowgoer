@@ -6,14 +6,14 @@ NOTE TO SELF:
   Do NOT let the roadmap live only in conversation — new sessions must be
   able to pick up from here. Keep it current: check in, check off.
 
-Last updated : 2026-12-14 (v0.4 quick-recon/report/scope/alive/ad-recon/nuclei)
-Version      : 0.4.0
+Last updated : 2026-12-18 (v0.4.0 on master; v0.5 work started)
+Version      : 0.4.0 (working tree: v0.5 hardening in progress)
 
 
 NEXT MILESTONE — v0.5: QUALITY / OUTPUT
 ---------------------------------------
 - [ ] JSON output mode for key modules (scan/web/ssl/ad-recon/report)
-- [ ] Stronger scope guard (CIDR/IP ranges, URL normalization)
+- [x] Stronger scope guard (CIDR/IPv4 ranges, URL/host normalization) (2026-12-18)
 - [ ] Better report parsing (nmap XML, nuclei JSONL, richer highlights)
 - [ ] Optional config file (~/.config/shadowgoer/config) and profiles
 
@@ -21,7 +21,18 @@ v0.6 — DEPTH
 ------------
 - [ ] webscan v2: prefer ffuf/feroxbuster when installed (curl fallback)
 - [ ] AD recon: optional NetExec/ldapdomaindump/BloodHound-python integrations (read-only)
-- [ ] "quick-recon --scope scope.txt" hard gate
+- [x] "quick-recon --scope scope.txt" hard gate (2026-12-18)
+
+CURRENT SESSION LOG (2026-12-18)
+--------------------------------
+[x] Confirmed GitHub CI state: latest master runs green (49654531570, v0.4.0).
+    Red run 49130926169 was old (commit 4ac0b95) and failed on shellcheck;
+    fixed by ac04694. No code action needed for CI.
+[x] Started v0.5 hardening (recommended path): scope guard + active-module gates.
+[x] Added scope/normalization tests to tests/run.sh and docs (README/CHANGELOG).
+[ ] Next: full verification + commit/push when green.
+[ ] Next: JSON output for report/scan, then other key modules.
+[ ] Next: optional config file/profiles.
 
 v1.0 — ORCHESTRATOR CORE
 ------------------------

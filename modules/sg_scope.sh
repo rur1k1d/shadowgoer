@@ -13,14 +13,21 @@ usage() {
 Usage: $(basename "$0") [-s <scope-file>] [-c <target>] [--init <scope-file>]
 
 Scope guard for bug-bounty/engagement targets.
-A target is in-scope if it exactly matches a line, or is a subdomain of a
-domain line in the scope file. Lines starting with # are ignored.
+A target is in-scope if it:
+  - exactly matches an allowed host/domain/IP line, or
+  - is a subdomain of an allowed domain line, or
+  - is an IPv4 address inside an allowed IPv4 CIDR (e.g. 10.0.0.0/24).
+
+Targets may be given as host, IP, or URL; scheme/path/port are normalized.
+Lines starting with # are ignored.
 
 Options:
   -s <file>     scope file (default: ./scope.txt if present)
   -c <target>   check target against scope (exit 0=in scope, 2=out of scope)
   --init <file> create a scope template
   -h            show this help
+
+Exit codes: 0 in scope, 1 usage/runtime error, 2 out of scope.
 EOF
 }
 
@@ -41,11 +48,12 @@ if [ "$INIT" = "yes" ]; then
   fi
   cat > "$SCOPE_FILE" <<'EOF'
 # Shadowgoer scope file
-# One allowed target per line: domain, subdomain, IP, or CIDR note (manual).
-# Example:
+# One allowed target per line: domain, subdomain, IPv4, or IPv4 CIDR.
+# Examples:
 # example.com
 # api.example.com
 # 203.0.113.10
+# 203.0.113.0/24
 EOF
   log_ok "scope template created: $SCOPE_FILE"
   exit 0
@@ -55,18 +63,30 @@ fi
 [ -f "$SCOPE_FILE" ] || die "scope file not found: $SCOPE_FILE (use --init)"
 [ -n "$TARGET" ] || { ask_string TARGET "target to check"; }
 [ -n "$TARGET" ] || die "no target given"
-is_valid_host "$TARGET"
+is_valid_scope_target "$TARGET"
+TARGET_NORM="$(normalize_target "$TARGET")"
+[ -n "$TARGET_NORM" ] || die "could not normalize target '$TARGET'"
 
-TARGET_LC="$(printf '%s' "$TARGET" | tr '[:upper:]' '[:lower:]')"
 hit="no"
 while IFS= read -r line || [ -n "$line" ]; do
   line="$(printf '%s' "$line" | sed 's/^[[:space:]]*//; s/[[:space:]]*$//')"
   [ -z "$line" ] && continue
   case "$line" in \#*) continue ;; esac
-  line_lc="$(printf '%s' "$line" | tr '[:upper:]' '[:lower:]')"
-  if [ "$TARGET_LC" = "$line_lc" ] || [[ "$TARGET_LC" == *".${line_lc}" ]]; then
+  line_norm="$(normalize_scope_entry "$line")"
+  [ -n "$line_norm" ] || continue
+  if [ "$TARGET_NORM" = "$line_norm" ]; then
     hit="yes"
     printf 'IN SCOPE: %s (matches %s)\n' "$TARGET" "$line"
+    break
+  fi
+  if [[ "$TARGET_NORM" == *".${line_norm}" ]]; then
+    hit="yes"
+    printf 'IN SCOPE: %s (subdomain of %s)\n' "$TARGET" "$line"
+    break
+  fi
+  if is_ipv4_cidr "$line_norm" && ipv4_in_cidr "$TARGET_NORM" "$line_norm"; then
+    hit="yes"
+    printf 'IN SCOPE: %s (inside %s)\n' "$TARGET" "$line"
     break
   fi
 done < "$SCOPE_FILE"

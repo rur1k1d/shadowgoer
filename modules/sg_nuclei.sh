@@ -19,8 +19,10 @@ Runs nuclei with safe defaults and saves output under reports/<target>/.
 Options:
   -t <target>   URL or host (https:// added if missing)
   -T <value>    nuclei -tags/-templates value (passed as: -tags VALUE) 
-  -s <file>     scope file; target must be in scope before scan
+  -s <file>     scope file; normalized host must be in scope before scan
   -y            confirm you are AUTHORIZED to test this target
+
+Exit codes: 0 ok, 1 usage/runtime error, 2 target out of scope.
 EOF
 }
 
@@ -35,21 +37,18 @@ while getopts "t:T:s:yh" opt; do
   esac
 done
 
-require_cmd nuclei
-
 if [ -z "$TARGET" ]; then
   ask_string TARGET "target URL or host"
 fi
 [ -n "$TARGET" ] || die "no target given"
 [[ "$TARGET" =~ ^https?:// ]] || TARGET="https://$TARGET"
 
-host="$(printf '%s' "$TARGET" | sed -E 's#^[a-zA-Z]+://##; s#/.*##; s/:.*##')"
+host="$(normalize_target "$TARGET")"
+[ -n "$host" ] || die "could not normalize target"
 is_valid_host "$host"
+scope_gate "$host" "$SCOPE_FILE"
 
-if [ -n "$SCOPE_FILE" ]; then
-  bash "$SHADOWGOER_DIR/modules/sg_scope.sh" -s "$SCOPE_FILE" -c "$host" || die "target is out of scope: $host"
-fi
-
+require_cmd nuclei
 confirm_authorized "$host" "nuclei sends active HTTP requests and template checks" "$AUTHORIZED"
 
 ensure_out_dir

@@ -9,15 +9,17 @@ PROFILE="common"
 EVASION="normal"
 PORTS=""
 AUTHORIZED=""
+SCOPE_FILE=""
 
 usage() {
   cat <<EOF
-Usage: $(basename "$0") [-t <target>] [-p <profile>] [-e <evasion>] [-n <ports>] [-y]
+Usage: $(basename "$0") [-t <target>] [-s <scope-file>] [-p <profile>] [-e <evasion>] [-n <ports>] [-y]
 
 nmap wrapper with prebuilt profiles and evasion presets.
 
 Options:
   -t <target>  host or IP to scan
+  -s <file>    scope file; target must be in scope before scan
   -p <profile> fast | common | full   (default: common)
                  fast    -F (top 100)
                  common  --top-ports 1000
@@ -28,12 +30,15 @@ Options:
   -n <ports>   explicit ports, e.g. 22,80,443
   -y           confirm you are AUTHORIZED to test the target (required for
                the stealth preset, which uses fragmentation + decoys)
+
+Exit codes: 0 ok, 1 usage/runtime error, 2 target out of scope.
 EOF
 }
 
-while getopts "t:p:e:n:yh" opt; do
+while getopts "t:s:p:e:n:yh" opt; do
   case "$opt" in
     t) TARGET="$OPTARG" ;;
+    s) SCOPE_FILE="$OPTARG" ;;
     p) PROFILE="$OPTARG" ;;
     e) EVASION="$OPTARG" ;;
     n) PORTS="$OPTARG" ;;
@@ -43,13 +48,16 @@ while getopts "t:p:e:n:yh" opt; do
   esac
 done
 
-require_cmd nmap
-
 if [ -z "$TARGET" ]; then
   ask_string TARGET "target host"
 fi
 [ -n "$TARGET" ] || die "no target given"
+TARGET="$(normalize_target "$TARGET")"
+[ -n "$TARGET" ] || die "could not normalize target"
 is_valid_host "$TARGET"
+scope_gate "$TARGET" "$SCOPE_FILE"
+
+require_cmd nmap
 
 case "$PROFILE" in
   fast)   SCAN=(-F) ;;

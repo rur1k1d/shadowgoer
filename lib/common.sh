@@ -35,6 +35,118 @@ is_valid_host() {
   [[ "$1" =~ ^[a-zA-Z0-9._-]+$ ]] || die "invalid target '$1'"
 }
 
+normalize_target() {
+  local t="$1"
+  local lower
+  lower="$(printf '%s' "$t" | tr '[:upper:]' '[:lower:]')"
+  case "$lower" in
+    http://*)  t="${t:7}" ;;
+    https://*) t="${t:8}" ;;
+  esac
+  t="${t%%/*}"
+  t="${t%%\?*}"
+  t="${t%%\#*}"
+  if [[ "$t" == *@* ]]; then
+    t="${t#*@}"
+  fi
+  if [[ "$t" =~ ^\[([0-9A-Fa-f:]+)\](:[0-9]+)?$ ]]; then
+    t="${BASH_REMATCH[1]}"
+  elif [[ "$t" =~ ^([a-zA-Z0-9._-]+):([0-9]+)$ ]]; then
+    t="${BASH_REMATCH[1]}"
+  fi
+  t="${t%.}"
+  printf '%s' "$t" | tr '[:upper:]' '[:lower:]'
+}
+
+normalize_scope_entry() {
+  local t="$1"
+  local lower
+  lower="$(printf '%s' "$t" | tr '[:upper:]' '[:lower:]')"
+  case "$lower" in
+    http://*)  t="${t:7}" ;;
+    https://*) t="${t:8}" ;;
+  esac
+  t="${t%%\?*}"
+  t="${t%%\#*}"
+  if [[ "$t" == */* ]]; then
+    if [[ "$t" =~ ^[0-9]{1,3}(\.[0-9]{1,3}){3}/[0-9]{1,2}$ ]]; then
+      :
+    else
+      t="${t%%/*}"
+    fi
+  fi
+  if [[ "$t" == *@* ]]; then
+    t="${t#*@}"
+  fi
+  if [[ "$t" =~ ^\[([0-9A-Fa-f:]+)\](:[0-9]+)?$ ]]; then
+    t="${BASH_REMATCH[1]}"
+  elif [[ "$t" =~ ^([a-zA-Z0-9._-]+):([0-9]+)$ ]]; then
+    t="${BASH_REMATCH[1]}"
+  fi
+  t="${t%.}"
+  printf '%s' "$t" | tr '[:upper:]' '[:lower:]'
+}
+
+is_ipv4() {
+  local ip="$1" o1 o2 o3 o4
+  [[ "$ip" =~ ^([0-9]{1,3})\.([0-9]{1,3})\.([0-9]{1,3})\.([0-9]{1,3})$ ]] || return 1
+  o1=${BASH_REMATCH[1]}; o2=${BASH_REMATCH[2]}; o3=${BASH_REMATCH[3]}; o4=${BASH_REMATCH[4]}
+  [ "$o1" -le 255 ] && [ "$o2" -le 255 ] && [ "$o3" -le 255 ] && [ "$o4" -le 255 ]
+}
+
+ipv4_to_int() {
+  local ip="$1" o1 o2 o3 o4
+  [[ "$ip" =~ ^([0-9]{1,3})\.([0-9]{1,3})\.([0-9]{1,3})\.([0-9]{1,3})$ ]] || return 1
+  o1=$((10#${BASH_REMATCH[1]})); o2=$((10#${BASH_REMATCH[2]}))
+  o3=$((10#${BASH_REMATCH[3]})); o4=$((10#${BASH_REMATCH[4]}))
+  printf '%u' "$(( (o1 * 16777216) + (o2 * 65536) + (o3 * 256) + o4 ))"
+}
+
+is_ipv4_cidr() {
+  local cidr="$1" ip prefix
+  [[ "$cidr" =~ ^([0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3})/([0-9]{1,2})$ ]] || return 1
+  ip="${BASH_REMATCH[1]}"
+  prefix="${BASH_REMATCH[2]}"
+  is_ipv4 "$ip" || return 1
+  [ "$prefix" -ge 0 ] && [ "$prefix" -le 32 ]
+}
+
+ipv4_in_cidr() {
+  local ip="$1" cidr="$2" net prefix ip_int net_int mask
+  is_ipv4 "$ip" || return 1
+  is_ipv4_cidr "$cidr" || return 1
+  net="${cidr%/*}"
+  prefix="${cidr#*/}"
+  ip_int=$(ipv4_to_int "$ip")
+  net_int=$(ipv4_to_int "$net")
+  if [ "$prefix" -eq 0 ]; then
+    mask=0
+  else
+    mask=$(( (0xFFFFFFFF << (32 - prefix)) & 0xFFFFFFFF ))
+  fi
+  [ $(( ip_int & mask )) -eq $(( net_int & mask )) ]
+}
+
+is_valid_scope_target() {
+  local t="$1"
+  [ -n "$t" ] || return 1
+  [ ${#t} -le 253 ] || return 1
+  [[ "$t" =~ ^[a-zA-Z0-9._:/?#@%[:space:]-]+$ ]] || return 1
+}
+
+scope_gate() {
+  local target="$1" scope_file="$2" norm
+  [ -n "$scope_file" ] || return 0
+  [ -f "$scope_file" ] || die "scope file not found: $scope_file"
+  norm="$(normalize_target "$target")"
+  [ -n "$norm" ] || die "could not normalize target '$target'"
+  if bash "$SHADOWGOER_DIR/modules/sg_scope.sh" -s "$scope_file" -c "$norm" >/dev/null 2>&1; then
+    return 0
+  fi
+  printf 'OUT OF SCOPE: %s\n' "$target" >&2
+  exit 2
+}
+
 ensure_out_dir() {
   mkdir -p "$OUT_DIR" || die "cannot create output dir '$OUT_DIR'"
 }

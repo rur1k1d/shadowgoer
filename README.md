@@ -40,7 +40,7 @@ recon → scan → analyze → report loop.
 | `lookalike`    | `sg_lookalike.sh`      | Typosquat/lookalike domain detection (homoglyphs, wrong TLDs, hooks) |
 | `nuclei`       | `sg_nuclei.sh`         | Nuclei wrapper (authorized, optional scope-file gate) |
 | `spray`        | `sg_spray.sh`          | Credential-spray wrapper (throttled, authorization-gated) |
-| `scope`        | `sg_scope.sh`          | Scope allowlist check / template for engagement targets |
+| `scope`        | `sg_scope.sh`          | Scope allowlist check / template (host, subdomain, IPv4, IPv4 CIDR, URL normalization) |
 | `privesc`      | `sg_privesc_check.sh`  | Non-destructive Linux privilege-escalation checklist |
 | `ir`           | `sg_ir_collect.sh`     | Incident-response evidence collector -> timestamped `tar.gz` |
 | `report`       | `sg_report.sh`         | Build Markdown/HTML report from `reports/<target>/` artifacts |
@@ -67,12 +67,14 @@ Interactive menu (just pick numbers):
 Direct CLI:
 
 ```bash
-./shadowgoer quick -t example.com
+./shadowgoer quick -t example.com -s ./scope.txt
 ./shadowgoer scope --init ./scope.txt
-./shadowgoer scope -s ./scope.txt -c api.example.com
+./shadowgoer scope -s ./scope.txt -c https://api.example.com/login
+./shadowgoer scope -s ./scope.txt -c 10.10.0.55
 ./shadowgoer scan -t 10.0.0.5 -p fast -e stealth -y
-./shadowgoer ad -d corp.example.local -y
-./shadowgoer alive -l reports/example.com/subdomains.txt
+./shadowgoer webscan -t app.example.com --scope ./scope.txt
+./shadowgoer ad -d corp.example.local --scope ./scope.txt -y
+./shadowgoer alive -l reports/example.com/subdomains.txt -s ./scope.txt
 ./shadowgoer nuclei -t https://target.example -s ./scope.txt -y
 ./shadowgoer report -t example.com -f html
 ./shadowgoer spray -t mail.example -s smtp -U users.txt -p Password1 -y
@@ -80,6 +82,14 @@ Direct CLI:
 
 `spray` refuses to run without explicit authorization (`-y` or an interactive
 yes). Keep threads low (`-c 1`) and add a delay (`-w`) to avoid lockouts.
+
+Active modules accept `-s <scope-file>` (`--scope <file>` for `webscan` and
+`ad`, where `-s` is already used). Targets are normalized before the scope
+check: scheme, path, query, port and trailing dot are stripped. Scope entries
+support host/domain, IPv4 and IPv4 CIDR.
+
+Exit codes are consistent across active modules: `0` success/in scope, `1`
+usage or runtime error, `2` target out of scope.
 
 Each module also has its own `-h` help:
 
@@ -127,7 +137,7 @@ a `-h` smoke test on the launcher and each module.
 - **v0.2** — red-team/pentest trio: OSINT, lookalike, credential spray (done)
 - **v0.3** — pentest depth: webscan, TLS check, DNS tools (done)
 - **v0.4** — quick-recon chain, report generator, scope guard, alive probe, AD recon (read-only), nuclei wrapper (done)
-- **v0.5** — JSON output mode, richer parsing, stronger scope/CIDR handling
+- **v0.5** — JSON output mode, richer parsing, stronger scope/CIDR handling (in progress)
 - **v1.0** — orchestrator core with job queue; tools become plugins
 - **v2.0** — AI operator: natural-language goal -> agent plans and executes the
   recon/scan/report workflow

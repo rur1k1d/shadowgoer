@@ -8,13 +8,14 @@ TARGET=""
 CATEGORY=""
 PORTS=""
 EXTRA=""
+SCOPE_FILE=""
 
 CATS=(auth broadcast brute default discovery dos exploit external fuzzer intrusive malware safe version vuln)
 INTRUSIVE=(dos exploit intrusive malware)
 
 usage() {
   cat <<EOF
-Usage: $(basename "$0") [-t <target>] [-c <category>] [-p <ports>] [-x <extra args>]
+Usage: $(basename "$0") [-t <target>] [-s <scope-file>] [-c <category>] [-p <ports>] [-x <extra args>]
 
 Run nmap's NSE scripts by category with a menu, or directly via -c.
 
@@ -23,15 +24,19 @@ Categories:
 
 Options:
   -t <target>   host or IP to scan
+  -s <file>     scope file; target must be in scope before scan
   -c <category> category to run (skips the menu)
   -p <ports>    explicit ports, e.g. 22,80,443
   -x <args>     extra nmap arguments (word-split)
+
+Exit codes: 0 ok, 1 usage/runtime error, 2 target out of scope.
 EOF
 }
 
-while getopts "t:c:p:x:h" opt; do
+while getopts "t:s:c:p:x:h" opt; do
   case "$opt" in
     t) TARGET="$OPTARG" ;;
+    s) SCOPE_FILE="$OPTARG" ;;
     c) CATEGORY="$OPTARG" ;;
     p) PORTS="$OPTARG" ;;
     x) EXTRA="$OPTARG" ;;
@@ -40,6 +45,14 @@ while getopts "t:c:p:x:h" opt; do
   esac
 done
 
+if [ -z "$TARGET" ]; then
+  ask_string TARGET "target host"
+fi
+[ -n "$TARGET" ] || die "no target given"
+TARGET="$(normalize_target "$TARGET")"
+[ -n "$TARGET" ] || die "could not normalize target"
+is_valid_host "$TARGET"
+scope_gate "$TARGET" "$SCOPE_FILE"
 require_cmd nmap
 
 NSE_DIR="${NSE_DIR:-/usr/share/nmap/scripts}"
@@ -48,12 +61,6 @@ NSE_DIR="${NSE_DIR:-/usr/share/nmap/scripts}"
 cat_count() {
   grep -rlE "categories[^]]*$1" "$NSE_DIR" 2>/dev/null | wc -l
 }
-
-if [ -z "$TARGET" ]; then
-  ask_string TARGET "target host"
-fi
-[ -n "$TARGET" ] || die "no target given"
-is_valid_host "$TARGET"
 
 if [ -z "$CATEGORY" ]; then
   log_info "available categories:"

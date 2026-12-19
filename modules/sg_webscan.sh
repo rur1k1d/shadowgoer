@@ -9,24 +9,25 @@ usage() {
   cat <<EOF
 sg_webscan — web content / directory enumeration (curl-based)
 
-Usage: $BASH_SOURCE_NAME -t HOST [-p PORT] [-s] [-w WORDLISTFILE] [-x EXTS] [-d DELAY] [-o FILE]
+Usage: $BASH_SOURCE_NAME -t HOST [--scope FILE] [-p PORT] [-s] [-w WORDLISTFILE] [-x EXTS] [-d DELAY] [-o FILE]
 
 Options:
-  -t HOST     target hostname or IP (required)
-  -p PORT     port to query (default: 80)
-  -s          use https
-  -w FILE     wordlist, one path per line (default: small built-in list)
-  -x EXTS     extra extensions to probe, comma list (e.g. php,htm,bak)
-  -d SECONDS  delay between requests (default: 0)
-  -o FILE     save raw results (default: \$OUT_DIR/HOST/webscan_PORT.txt)
-  -h          this help
+  -t HOST       target hostname or IP (required)
+  --scope FILE  scope file; target must be in scope before requests
+  -p PORT       port to query (default: 80)
+  -s            use https
+  -w FILE       wordlist, one path per line (default: small built-in list)
+  -x EXTS       extra extensions to probe, comma list (e.g. php,htm,bak)
+  -d SECONDS    delay between requests (default: 0)
+  -o FILE       save raw results (default: \$OUT_DIR/HOST/webscan_PORT.txt)
+  -h            this help
 
 Exit codes:
-  0 ok   1 usage error   2 cannot read wordlist
+  0 ok   1 usage/runtime error   2 target out of scope
 EOF
 }
 
-ARGS="$(getopt -o 't:p:sw:x:d:o:h' -- "$@")" || { usage >&2; exit 1; }
+ARGS="$(getopt -o 't:p:sw:x:d:o:h' -l 'scope:' -- "$@")" || { usage >&2; exit 1; }
 eval set -- "$ARGS"
 
 HOST=""
@@ -36,9 +37,11 @@ WORDLIST=""
 EXTS=""
 DELAY=0
 OUTFILE=""
+SCOPE_FILE=""
 while true; do
   case "$1" in
     -t) HOST="$2"; shift 2 ;;
+    --scope) SCOPE_FILE="$2"; shift 2 ;;
     -p) PORT="$2"; shift 2 ;;
     -s) HTTPS=1; shift ;;
     -w) WORDLIST="$2"; shift 2 ;;
@@ -52,7 +55,10 @@ while true; do
 done
 
 [ -n "$HOST" ] || die "target required (see -h)"
+HOST="$(normalize_target "$HOST")"
+[ -n "$HOST" ] || die "could not normalize target"
 is_valid_host "$HOST"
+scope_gate "$HOST" "$SCOPE_FILE"
 case "$PORT" in
   ''|*[!0-9]*) die "invalid port: $PORT" ;;
 esac
